@@ -60,12 +60,12 @@ func LoginUserHandler(ctx context.Context, req *mcp.CallToolRequest, input Login
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, query, bytes.NewReader(BodyRequest))
 	if err != nil {
 		log.Println("Ошибка создани POST-запроса: ", err)
-		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка создани POST-запроса: %w", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("ошибка создания POST-запроса: %w", err)
 	}
 	resp, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
 		log.Println("Ошибка отправки POST-запроса: ", err)
-		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка отправки POST-запроса: %w", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("ошибка отправки POST-запроса: %w", err)
 	}
 	defer func() {
 		if err = resp.Body.Close(); err != nil {
@@ -80,7 +80,7 @@ func LoginUserHandler(ctx context.Context, req *mcp.CallToolRequest, input Login
 	err = json.NewDecoder(resp.Body).Decode(&output)
 	if err != nil {
 		log.Println("Ошибка декодирования тела запроса: ", err)
-		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка декодирования тела запроса: %w", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("ошибка декодирования тела запроса: %w", err)
 	}
 	callResult := &mcp.CallToolResult{
 		Content: []mcp.Content{
@@ -152,7 +152,7 @@ func ReadMessagesHandler(ctx context.Context, req *mcp.CallToolRequest, input Re
 	payload, err := json.Marshal(output)
 	if err != nil {
 		log.Println("Ошибка преобразования output: ", err)
-		return nil, ReadMessagesOutput{}, fmt.Errorf("Ошибка преобразования output: %w", err)
+		return nil, ReadMessagesOutput{}, fmt.Errorf("ошибка преобразования output: %w", err)
 	}
 	callResult := &mcp.CallToolResult{
 		Content: []mcp.Content{
