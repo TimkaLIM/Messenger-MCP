@@ -11,7 +11,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.app
     container_name: messenger_app
     ports:
       - "8080:8080"
@@ -19,5 +21,16 @@ services:
       DATABASE_URL: "postgres://admin:1234@db:5432/train55?sslmode=disable"
     depends_on:
       - db #запускать app только после старта db
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: messenger_mcp
+    ports:
+      - "9090:9090"
+    environment:
+      API_URL: "http://app:8080"
+    depends_on:
+      - app # <--- Убедись, что имя совпадает с именем твоего API в compose
 volumes:
   postgres_data:

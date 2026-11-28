@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -49,8 +50,8 @@ type LoginUserOutput struct {
 
 func LoginUserHandler(ctx context.Context, req *mcp.CallToolRequest, input LoginUserInput) (*mcp.CallToolResult,
 	LoginUserOutput, error) {
-
-	query := "http://localhost:8080/login"
+	api_url := os.Getenv("API_URL")
+	query := fmt.Sprintf("%s/login", api_url)
 	BodyRequest, err := json.Marshal(input)
 	if err != nil {
 		log.Println("Ошибка создания тела запроса: ", err)
@@ -106,8 +107,9 @@ func ReadMessagesHandler(ctx context.Context, req *mcp.CallToolRequest, input Re
 	if input.Limit > 100 {
 		input.Limit = 100
 	}
+	api_url := os.Getenv("API_URL")
 	query := fmt.Sprintf(
-		"http://localhost:8080/chats/%d/messages?before=%d&limit=%d",
+		"%s/chats/%d/messages?before=%d&limit=%d", api_url,
 		input.ChatID,
 		input.Before,
 		input.Limit)
@@ -147,10 +149,18 @@ func ReadMessagesHandler(ctx context.Context, req *mcp.CallToolRequest, input Re
 		Messages: messages,
 		Total:    len(messages),
 	}
+	payload, err := json.Marshal(output)
+	if err != nil {
+		log.Println("Ошибка преобразования output: ", err)
+		return nil, ReadMessagesOutput{}, fmt.Errorf("Ошибка преобразования output: %w", err)
+	}
 	callResult := &mcp.CallToolResult{
 		Content: []mcp.Content{
 			&mcp.TextContent{
 				Text: fmt.Sprintf("Found %d messages in chat %d", len(messages), input.ChatID),
+			},
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Messages:\n%s", payload),
 			},
 		},
 	}
