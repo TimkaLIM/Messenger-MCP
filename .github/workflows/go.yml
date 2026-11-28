@@ -32,11 +32,19 @@ jobs:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    - name: Build and push Docker image
+    - name: Build and push API image
       uses: docker/build-push-action@v6
       with:
         context: .
         push: true
         tags: ghcr.io/timkalim/messenger-mcp:latest
+        file: ./Dockerfile.app
+    - name: Build and push MCP image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        push: true
+        tags: ghcr.io/timkalim/messenger-mcp/mcp:latest
+        file: ./Dockerfile.mcp
 
 
