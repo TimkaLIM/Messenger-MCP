@@ -171,8 +171,15 @@ func (a *Application) LoginUser(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"status":"login false"}`))
 		return
 	}
-	_, _ = fmt.Fprintf(w, `{"status":"correct login and password","token":"%s"}`, tokenString)
-
+	err = json.NewEncoder(w).Encode(map[string]string{
+		"status": "correct login and password",
+		"token":  tokenString,
+	})
+	if err != nil {
+		log.Println("Ошибка энкодирования: ", err)
+		w.WriteHeader(500)
+		return
+	}
 }
 
 func (a *Application) protectedHandler(w http.ResponseWriter, r *http.Request) {

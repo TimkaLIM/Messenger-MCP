@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -11,10 +12,15 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+//Структуры данных
+
+//read_messages_structs
+
 type ReadMessagesInput struct {
-	ChatID int `json:"chat_id" jsonschema:"ID чата для чтения сообщений"`
-	Before int `json:"before,omitempty" jsonschema:"Сообщения до которого будут выгружены сообщения"`
-	Limit  int `json:"limit" jsonschema:"То, сколько будет получено сообщений"`
+	ChatID int    `json:"chat_id" jsonschema:"ID чата для чтения сообщений"`
+	Before int    `json:"before,omitempty" jsonschema:"Сообщения до которого будут выгружены сообщения"`
+	Limit  int    `json:"limit" jsonschema:"То, сколько будет получено сообщений"`
+	Token  string `json:"token" jsonschema:"Токен для авторизации"`
 }
 
 type MessageResponse struct {
@@ -24,11 +30,68 @@ type MessageResponse struct {
 	CreatedAT time.Time `json:"created_at"`
 }
 
-//AddTool автоматически сериализует его в JSON
-
 type ReadMessagesOutput struct {
 	Messages []MessageResponse `json:"messages"`
 	Total    int               `json:"total"`
+}
+
+//login_user_structs
+
+type LoginUserInput struct {
+	Username string `json:"username" jsonschema:"Имя пользователя для логина"`
+	Password string `json:"password" jsonschema:"Пароль пользователя для логина"`
+}
+
+type LoginUserOutput struct {
+	Status string `json:"status" jsonschema:"Статус ответа, просто заглушка"`
+	Token  string `json:"token" jsonschema:"Токен для авторизации"`
+}
+
+func LoginUserHandler(ctx context.Context, req *mcp.CallToolRequest, input LoginUserInput) (*mcp.CallToolResult,
+	LoginUserOutput, error) {
+
+	query := "http://localhost:8080/login"
+	BodyRequest, err := json.Marshal(input)
+	if err != nil {
+		log.Println("Ошибка создания тела запроса: ", err)
+		return nil, LoginUserOutput{}, err
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, query, bytes.NewReader(BodyRequest))
+	if err != nil {
+		log.Println("Ошибка создани POST-запроса: ", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка создани POST-запроса: %w", err)
+	}
+	resp, err := http.DefaultClient.Do(httpReq)
+	if err != nil {
+		log.Println("Ошибка отправки POST-запроса: ", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка отправки POST-запроса: %w", err)
+	}
+	defer func() {
+		if err = resp.Body.Close(); err != nil {
+			log.Println("Ошибка закрытия тела запроса: ", err)
+		}
+	}()
+	if resp.StatusCode != http.StatusOK {
+		return nil, LoginUserOutput{}, fmt.Errorf("неожиданный статус ответа: %d", resp.StatusCode)
+	}
+	//декодируем ответ
+	var output LoginUserOutput
+	err = json.NewDecoder(resp.Body).Decode(&output)
+	if err != nil {
+		log.Println("Ошибка декодирования тела запроса: ", err)
+		return nil, LoginUserOutput{}, fmt.Errorf("Ошибка декодирования тела запроса: %w", err)
+	}
+	callResult := &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("Успешный вход! Возвращён токен пользователя: %s", output.Token),
+			},
+		},
+	}
+	//возвращаем ответ
+	fmt.Printf("Token: %s", output.Token)
+	return callResult, output, nil
+
 }
 
 func ReadMessagesHandler(ctx context.Context, req *mcp.CallToolRequest, input ReadMessagesInput) (*mcp.CallToolResult,
@@ -54,6 +117,9 @@ func ReadMessagesHandler(ctx context.Context, req *mcp.CallToolRequest, input Re
 	if err != nil {
 		return nil, ReadMessagesOutput{}, fmt.Errorf("создание HTTP-запроса: %w", err)
 	}
+
+	//Передаём в запрос наш токен
+	httpReq.Header.Set("Authorization", "Bearer "+input.Token)
 	//выполняем запрос
 	resp, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
@@ -99,7 +165,7 @@ func main() {
 		Version: "1.0"},
 		nil,
 	)
-
+	//Добавление инструментов
 	mcp.AddTool(
 		server,
 		&mcp.Tool{
@@ -107,6 +173,14 @@ func main() {
 			Description: "Читает сообщения из указанного чата",
 		},
 		ReadMessagesHandler,
+	)
+	mcp.AddTool(
+		server,
+		&mcp.Tool{
+			Name:        "login_user",
+			Description: "Авторизует пользователя, и в качестве ответа, отдает токен, для последующих запросов",
+		},
+		LoginUserHandler,
 	)
 
 	//создаем HTTP handler для MCP
