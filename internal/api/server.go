@@ -182,13 +182,6 @@ func (a *Application) LoginUser(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *Application) protectedHandler(w http.ResponseWriter, r *http.Request) {
-	userName := r.Context().Value("username").(string)
-
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = fmt.Fprintf(w, `{"status":"ok", "message":"Доступ разрешен", "username": %s}`, userName)
-}
-
 //CHATS
 
 //CREATE CHAT
